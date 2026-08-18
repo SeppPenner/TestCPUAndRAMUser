@@ -192,7 +192,7 @@ public static class Program
     /// </summary>
     private static void ReadSampleFile()
     {
-        var text = File.ReadAllText(Directory.GetCurrentDirectory() + "\\Test.txt");
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Test.txt"));
         Console.WriteLine(text);
     }
 }
