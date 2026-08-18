@@ -27,9 +27,10 @@ Layout inside `src/TestCPUAndRAMUser`:
 - `GlobalUsings.cs`: exists, but is empty apart from the `IDE0065` pragma block. Everything
   `Program.cs` needs comes from `ImplicitUsings`.
 
-`Setup/` holds the installer: `TestCPUAndRAMUser-Setup.iss` (Inno Setup script),
-`build-setup-files.bat` (cleans `bin` and `obj`, publishes, deletes the `*.pdb`) and the built
-`TestCPUAndRAMUser-Setup.exe`, which is tracked although `.gitignore` excludes `*.exe`.
+`Setup/` holds the installer sources: `TestCPUAndRAMUser-Setup.iss` (Inno Setup script) and
+`build-setup-files.bat` (cleans `bin` and `obj`, publishes, deletes the `*.pdb`). The built
+`TestCPUAndRAMUser-Setup.exe` lands in the same folder but is **not** tracked, it is published as
+an asset of the GitHub release that belongs to the tag.
 
 Repository root: `README.md` (the only user documentation, badges and a two line description),
 `Changelog.md`, `License.txt` (MIT), `.gitattributes` and `.gitignore`. `.editorconfig` lives in
@@ -115,9 +116,12 @@ Do not silently "clean up" these, they are existing behaviour:
   `#define MyAppName "\TestCPUAndRAMUser"`, so the wizard showed `\TestCPUAndRAMUser` and the
   target directory became `C:\Program Files\\TestCPUAndRAMUser`. Fixed in 1.0.8.0, do not
   reintroduce it.
-- **The setup executable is committed.** `.gitignore` excludes `*.exe`, so
-  `Setup/TestCPUAndRAMUser-Setup.exe` needs `git add -f` on every release. Since the publish is
-  self contained the file is about 35 MB per release and stays in the history forever.
+- **The setup executable is not committed any more.** Up to version 1.0.8.0 it was tracked with
+  `git add -f` against the `*.exe` rule of the `.gitignore`, which put about 2 MB per release into
+  the history forever, and 26 MB from 1.0.8.0 on, because the publish became self contained. Since
+  version 1.0.9.0 the file is untracked and goes to the GitHub release of the tag instead. The
+  installers of the releases up to 1.0.8 are still in the history, do not try to rewrite that, it
+  would move every existing tag.
 - **AppVeyor badge without CI in the repository.** `README.md` links an AppVeyor build that is
   configured outside of this repository. There is no `.github` folder and no pipeline file here.
 - **The readme is `README.md`**, uppercase, unlike the sibling repositories that use `Readme.md`.
@@ -136,16 +140,33 @@ Do not silently "clean up" these, they are existing behaviour:
 3. Commit that.
 4. Tag the commit with the plain version number, no `v` prefix (`1.0.8`, `1.0.7`, ...). The
    existing tags are lightweight tags, create new ones the same way.
-5. **Then** build the installer: run `Setup/build-setup-files.bat`, then compile
+5. Push the commits and the tag.
+6. **Then** build the installer: run `Setup/build-setup-files.bat`, then compile
    `Setup/TestCPUAndRAMUser-Setup.iss` with `ISCC.exe`. In this order, because GitVersion takes the
    version from the tag. Building before tagging burns a prerelease version such as
-   `1.0.8-1+Branch.master.Sha...` into the shipped executable.
-6. Commit the new `Setup/TestCPUAndRAMUser-Setup.exe` with `git add -f`, message `Updated setup.`
-   like all its predecessors.
-7. Push the commits and the tag.
+   `1.0.9-1+Branch.master.Sha...` into the shipped executable.
+7. Create the GitHub release for the tag and attach `Setup/TestCPUAndRAMUser-Setup.exe` to it. The
+   installer is **not** committed, `.gitignore` excludes it and that is intended. With the GitHub
+   CLI that is one command:
 
-The version in the `Changelog.md` has four parts (`1.0.8.0`), the tag has three (`1.0.8`) and
-`MyAppVersion` in the `.iss` has four (`1.0.8.0`) and has to be updated by hand, it is the one
+   ```powershell
+   gh release create 1.0.9 Setup/TestCPUAndRAMUser-Setup.exe --title 1.0.9 --notes "..."
+   ```
+
+   `gh` is not installed on every machine. Without it, take the token the way `git push` does and
+   talk to the REST API:
+
+   ```powershell
+   $c = "protocol=https`nhost=github.com`n`n" | git credential fill
+   $tok = ($c | Select-String '^password=').ToString().Split('=',2)[1]
+   ```
+
+   Then `POST https://api.github.com/repos/SeppPenner/TestCPUAndRAMUser/releases` with
+   `tag_name`, `name` and `body`, and upload the file to the `upload_url` of the answer with
+   `Content-Type: application/octet-stream`. Never write the token into a file or into the chat.
+
+The version in the `Changelog.md` has four parts (`1.0.9.0`), the tag has three (`1.0.9`) and
+`MyAppVersion` in the `.iss` has four (`1.0.9.0`) and has to be updated by hand, it is the one
 version number GitVersion does not manage.
 
 ## Git
