@@ -43,7 +43,7 @@ and no screenshots.
 dotnet build src/TestCPUAndRAMUser.sln -c Release
 ```
 
-- Single target framework `net10.0` in the one project, no multi-targeting, no
+- Single target framework `net11.0` in the one project, no multi-targeting, no
   `RuntimeIdentifiers` in the `.csproj`. The publish for the installer is pinned to `win-x64` in
   `Setup/build-setup-files.bat`, not in the project file.
 - All build properties live directly in `TestCPUAndRAMUser.csproj`. There is **no**
